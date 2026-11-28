@@ -1,0 +1,60 @@
+# Example plan: `ecamp import examples/sommerlager.yaml --create --shift-to 2026-07-11 --dry-run`
+version: 1
+camp:
+  title: Beispiel-Sommerlager
+  shortTitle: SoLa Beispiel
+  motto: Die Zeitreise
+  organizer: Pfadi Beispiel
+  kind: Sommerlager
+periods:
+  - description: Hauptlager
+    start: 2026-07-11
+    end: 2026-07-14
+categories:
+  - { short: LS, name: Lagersport, color: "#4DBB52", contentTypes: [Storycontext, Storyboard, SafetyConsiderations, Material, Notes] }
+  - { short: LA, name: Lageraktivität, color: "#FF9800", contentTypes: [Storycontext, Storyboard, SafetyConsiderations, Material, Notes] }
+  - { short: ES, name: Essen, color: "#BBBBBB", contentTypes: [Notes] }
+progressLabels: [In Planung, Geplant, Lagerleitung OK]
+materialLists: [Baumarkt, Lebensmittel, Pfadiheim]
+activities:
+  - title: Lagereröffnung
+    category: LA
+    schedule: [{ day: 1, at: "14:00", duration: 1h30 }]
+    content:
+      Storycontext: Professor Zeitlos stürzt mit seiner Zeitmaschine auf dem Lagerplatz ab.
+      Storyboard:
+        - { time: "0'", text: "Knall hinter dem Waldrand, Rauch", responsible: Leitung }
+        - { time: "10'", text: "Professor erklärt die kaputte Zeitmaschine" }
+        - { time: "30'", text: "Gruppen bilden, Lagerregeln" }
+  - title: Morgensport
+    category: LS
+    schedule:
+      - { day: 2, at: "07:30", duration: 30m }
+      - { day: 3, at: "07:30", duration: 30m }
+      - { day: 4, at: "07:30", duration: 30m }
+  - title: Zmorge
+    category: ES
+    schedule:
+      - { day: 2, at: "08:00", duration: 45m }
+      - { day: 3, at: "08:00", duration: 45m }
+      - { day: 4, at: "08:00", duration: 45m }
+  - title: Postenlauf durch die Epochen
+    category: LS
+    location: Wald
+    progress: In Planung
+    schedule: [{ day: 2, at: "14:00", duration: 3h }]
+    content:
+      Storycontext: Die Gruppen sammeln Ersatzteile für die Zeitmaschine in verschiedenen Epochen.
+      Storyboard:
+        - { time: "0'", text: "Einstieg: Brief vom Professor" }
+        - { time: "15'", text: "- Steinzeit: Feuer machen\n- Mittelalter: Seilbrücke\n- Zukunft: Morsen" }
+        - { time: "2h45", text: "Auswertung, Ersatzteile abgeben" }
+      SafetyConsiderations: |
+        - Gruppen bleiben zusammen, mindestens eine Leitperson pro Posten
+        - Feuerposten: Löschwasser bereit
+      Material:
+        - { article: Seil 10 m, quantity: 4, unit: Stk, list: Baumarkt }
+        - { article: Zündhölzer, quantity: 2, unit: Pack, list: Baumarkt }
+  - title: Lagerfeuer
+    category: LA
+    schedule: [{ day: 3, at: "20:00", end: "21:30" }]
