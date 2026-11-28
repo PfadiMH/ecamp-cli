@@ -17,26 +17,31 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "prepare": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run test/unit",
     "test:integration": "vitest run test/integration",
     "docs": "node scripts/gen-docs.mjs"
   },
-  "keywords": ["ecamp", "ecamp3", "scouts", "pfadi", "cli", "mcp", "camp-planning"],
+  "keywords": [
+    "ecamp",
+    "ecamp3",
+    "scouts",
+    "pfadi",
+    "cli",
+    "mcp",
+    "camp-planning"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/PfadiMH/ecamp-cli.git"
   },
   "license": "MIT",
-  "dependencies": {
-    "commander": "^14.0.3",
-    "yaml": "^2.9.1"
-  },
   "devDependencies": {
     "@types/node": "^22.20.7",
+    "commander": "^14.0.3",
     "esbuild": "^0.28.2",
     "typescript": "^5.9.3",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
   }
 }
