@@ -20,6 +20,7 @@ import { confirm } from '../prompt.js'
 import {
   campIri,
   listChecklists,
+  listCollaborators,
   listMaterialLists,
   listPeriods,
   pickOne,
@@ -510,9 +511,13 @@ function registerComments(program: Command) {
       action(async ([ref], o, g) => {
         const { client, camp } = await ctx(g, o)
         const a = await resolveActivity(client, camp, ref as string)
-        const cs = (await client.list(`activities/${a.id}/comments`)).map(toComment)
+        const [raw, cols] = await Promise.all([client.list(`activities/${a.id}/comments`), listCollaborators(client, camp)])
+        const cs = raw.map(toComment).map((c) => {
+          const col = cols.find((x) => x.id === c.author || x.userId === c.author)
+          return { ...c, author: col?.name ?? c.author }
+        })
         printList(
-          cs.map((c) => ({ ...c, text: c.textHtml.replace(/<[^>]+>/g, ' ').trim() })),
+          cs.map((c) => ({ ...c, text: c.textHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() })),
           [
             { key: 'createTime', header: 'TIME' },
             { key: 'author', header: 'AUTHOR' },

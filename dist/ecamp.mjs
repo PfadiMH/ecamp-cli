@@ -14796,9 +14796,13 @@ function registerComments(program2) {
     action(async ([ref], o, g) => {
       const { client, camp } = await ctx2(g, o);
       const a = await resolveActivity(client, camp, ref);
-      const cs = (await client.list(`activities/${a.id}/comments`)).map(toComment);
+      const [raw, cols] = await Promise.all([client.list(`activities/${a.id}/comments`), listCollaborators(client, camp)]);
+      const cs = raw.map(toComment).map((c3) => {
+        const col = cols.find((x) => x.id === c3.author || x.userId === c3.author);
+        return { ...c3, author: col?.name ?? c3.author };
+      });
       printList(
-        cs.map((c3) => ({ ...c3, text: c3.textHtml.replace(/<[^>]+>/g, " ").trim() })),
+        cs.map((c3) => ({ ...c3, text: c3.textHtml.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() })),
         [
           { key: "createTime", header: "TIME" },
           { key: "author", header: "AUTHOR" },
