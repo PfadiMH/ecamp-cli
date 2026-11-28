@@ -3553,7 +3553,7 @@ var USER_AGENT, httpFetch;
 var init_http = __esm({
   "src/http.ts"() {
     "use strict";
-    USER_AGENT = `ecamp-cli/${true ? "0.1.1" : "dev"} (+https://github.com/PfadiMH/ecamp-cli)`;
+    USER_AGENT = `ecamp-cli/${true ? "0.2.0" : "dev"} (+https://github.com/PfadiMH/ecamp-cli)`;
     httpFetch = (input, init = {}) => {
       const headers = new Headers(init.headers);
       if (!headers.has("User-Agent")) headers.set("User-Agent", USER_AGENT);
@@ -11943,10 +11943,17 @@ function parseDate(input) {
   const s = input.trim().toLowerCase();
   if (s === "today" || s === "heute") return (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
   let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-  if (m) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+  let ymd;
+  if (m) ymd = [m[1], m[2], m[3]];
   m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
-  if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
-  throw new EcampError("usage", `Invalid date "${input}" (use YYYY-MM-DD or DD.MM.YYYY)`);
+  if (m) ymd = [m[3], m[2], m[1]];
+  if (!ymd) throw new EcampError("usage", `Invalid date "${input}" (use YYYY-MM-DD or DD.MM.YYYY)`);
+  const iso = `${ymd[0]}-${ymd[1].padStart(2, "0")}-${ymd[2].padStart(2, "0")}`;
+  const d = /* @__PURE__ */ new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== iso) {
+    throw new EcampError("usage", `"${input}" is not a calendar date`);
+  }
+  return iso;
 }
 function parseClock(input) {
   const m = input.trim().match(/^(\d{1,2})(?::|h|\.)?(\d{2})?$/);
@@ -12016,15 +12023,22 @@ function pickOne(ref, items, kind, keys, label, id) {
     const hits = items.filter((t) => vals(t).some(test));
     if (hits.length === 1) return hits[0];
     if (hits.length > 1) {
-      throw new EcampError("ambiguous", `"${ref}" matches ${hits.length} ${kind}s`, {
+      throw new EcampError("ambiguous", `"${ref}" matches ${hits.length} ${plural(kind)}`, {
         candidates: hits.map((t) => ({ id: id(t), label: label(t) })),
         hint: "Use the id instead"
       });
     }
   }
+  const words = r.toLowerCase().split(/\s+/).filter((w) => w.length > 1);
+  const score = (t) => vals(t).reduce((s, v) => s + words.filter((w) => v.toLowerCase().includes(w.slice(0, 3))).length, 0);
+  const ranked = [...items].sort((a, b) => score(b) - score(a));
   throw new EcampError("not_found", `No ${kind} matches "${ref}"`, {
-    candidates: items.slice(0, 20).map((t) => ({ id: id(t), label: label(t) }))
+    candidates: ranked.slice(0, 8).map((t) => ({ id: id(t), label: label(t) })),
+    ...items.length > 8 && { hint: `${items.length} ${plural(kind)} in total; list them with --json` }
   });
+}
+function plural(kind) {
+  return kind.endsWith("y") && !/[aeiou]y$/.test(kind) ? kind.slice(0, -1) + "ies" : kind + "s";
 }
 async function currentUserIri(client) {
   if (client.cred?.user) return client.cred.user;
@@ -12673,19 +12687,19 @@ function registerCamp(program2) {
     ),
     ["ecamp camp list", 'ecamp camp list --json | jq -r ".[].title"', "ecamp camp list --prototypes"]
   );
-  camp.command("show [camp]").description("Show camp details (Lagerdaten)").action(
-    action(async ([ref], _o, g) => {
+  camp.command("show [camp]").description("Show camp details (Lagerdaten)").addOption(campOption()).action(
+    action(async ([ref], o, g) => {
       const client = await getClient(g);
-      const c3 = await resolveCamp(client, ref ?? g.camp);
+      const c3 = await resolveCamp(client, ref ?? o.camp);
       const periods = await listPeriods(client, c3);
       printObject({ ...c3, periods });
     })
   );
   examples(
-    camp.command("describe [camp]").description("Compact overview of a whole camp (periods, people, categories, programme per day); fits an LLM context").option("--content", "include activity content (Programm, Sicherheits\xFCberlegungen, ...), as plain text").option("--max-chars <n>", "truncate each content text to n characters", "400").action(
+    camp.command("describe [camp]").description("Compact overview of a whole camp (periods, people, categories, programme per day); fits an LLM context").addOption(campOption()).option("--content", "include activity content (Programm, Sicherheits\xFCberlegungen, ...), as plain text").option("--max-chars <n>", "truncate each content text to n characters", "400").action(
       action(async ([ref], o, g) => {
         const client = await getClient(g);
-        const c3 = await resolveCamp(client, ref ?? g.camp);
+        const c3 = await resolveCamp(client, ref ?? o.camp);
         const d = await describeCamp(client, c3, { content: !!o.content, maxChars: Number(o.maxChars) });
         if (out.json) process.stdout.write(JSON.stringify(d.json, null, 2) + "\n");
         else process.stdout.write(d.text);
@@ -12718,6 +12732,7 @@ function registerCamp(program2) {
         body.printYSLogoOnPicasso ??= false;
         if (o.template) {
           const tpl = await resolveTemplate(client, o.template);
+          if (tpl.title !== o.template) info(`Using template "${campLabel(tpl)}" (${tpl.id})`);
           body.campPrototype = campIri(client, tpl);
         }
         const created = await client.post("camps", body);
@@ -12728,7 +12743,7 @@ function registerCamp(program2) {
     ),
     [
       'ecamp camp create "Sommerlager 2026" --short-title "SoLa 26" -p 2026-07-11..2026-07-18=Hauptlager',
-      'ecamp camp create "HeLa 27" -p 9.10.2027..16.10.2027 --template "J+S-Lager"   # from a Vorlage',
+      'ecamp camp create "HeLa 27" -p 9.10.2027..16.10.2027 --template "J+S Lager ab 2027"   # Vorlage, see camp list --prototypes',
       'ecamp camp create "Test" -p 2026-08-01..2026-08-02 --dry-run --json'
     ]
   );
@@ -12753,10 +12768,10 @@ function registerCamp(program2) {
     ['ecamp camp copy "SoLa 25" "Sommerlager 2026" --start 2026-07-11 --short-title "SoLa 26"']
   );
   examples(
-    addCampFieldOptions(camp.command("update [camp]").description("Update camp details").option("--title <s>", "Titel")).action(
+    addCampFieldOptions(camp.command("update [camp]").description("Update camp details").addOption(campOption()).option("--title <s>", "Titel")).action(
       action(async ([ref], o, g) => {
         const client = await getClient(g);
-        const c3 = await resolveCamp(client, ref ?? g.camp);
+        const c3 = await resolveCamp(client, ref ?? o.camp);
         const body = campFieldsFrom(o);
         if (!Object.keys(body).length) throw new EcampError("usage", 'Nothing to update (pass e.g. --motto "...")');
         const res = await client.patch(`camps/${c3.id}`, body);
@@ -13587,7 +13602,7 @@ async function exportPlan(client, camp, opts) {
   }
   const colName = (id) => {
     const c3 = cols.find((x) => x.id === id);
-    return c3?.abbreviation || c3?.name || c3?.inviteEmail || id;
+    return c3?.name || c3?.inviteEmail || c3?.abbreviation || id;
   };
   const listName = new Map(mlists.map((l) => [l.id, l.name]));
   const activities = acts.sort((a, b) => (a.scheduleEntries[0]?.start ?? "").localeCompare(b.scheduleEntries[0]?.start ?? "")).map((a) => {
@@ -13980,6 +13995,12 @@ async function importPlan(client, camp, plan, opts, createdCamp = false) {
       bump(report.created, "scheduleEntries");
       if (action2 === "unchanged") action2 = "updated";
     }
+    const stale = entries.length && !opts.pruneSchedule ? have.filter((s) => !used.has(s.id) && !s.id.startsWith("dryrun")) : [];
+    if (stale.length) {
+      report.warnings.push(
+        `${pa.title}: ${stale.length} schedule entr${stale.length > 1 ? "ies" : "y"} in the camp not in the plan (${stale.map((s) => fmtTime(s.start) + " " + s.start.slice(0, 10)).join(", ")}); moved in the web app? Update the plan or use --prune-schedule`
+      );
+    }
     if (opts.pruneSchedule && entries.length) {
       for (const s of have) {
         if (used.has(s.id)) continue;
@@ -13998,7 +14019,10 @@ async function importPlan(client, camp, plan, opts, createdCamp = false) {
     if (pa.content && !opts.noContent) {
       let nodes = [];
       if (act.id.startsWith("dryrun")) {
-        report.warnings.push(`${pa.title}: content of new activities is not previewed in --dry-run`);
+        for (const [key, value] of Object.entries(pa.content)) {
+          client.planned.push({ method: "CONTENT", path: `/api/activities/${act.id}#${key}`, body: value });
+        }
+        bump(report.created, "contentBlocks (preview)", Object.keys(pa.content).length);
       } else {
         const fresh = toActivity(await client.get(`activities/${act.id}`));
         if (fresh.rootContentNodeId) {
@@ -14294,7 +14318,23 @@ function readStructured(file) {
 }
 function registerMisc(program2) {
   examples(
-    program2.command("import <file>").description("Apply a plan file (YAML/JSON) to a camp: categories, activities, schedule, content, materials. Idempotent").addOption(campOption()).option("--create", "create a new camp from the plan's camp + periods instead of using --camp").option("--title <s>", "with --create: title of the new camp (default: plan camp.title)").option("--shift-to <date>", "move all plan dates so the first plan period starts on this date").option("--prune-schedule", "delete schedule entries of planned activities that are not in the plan").option("--prune-activities", "delete activities of the camp that are not in the plan (asks; --yes)").option("--no-content", "ignore activity content").action(
+    program2.command("import <file>").description("Apply a plan file (YAML/JSON) to a camp: categories, activities, schedule, content, materials. Idempotent").addOption(campOption()).option("--create", "create a new camp from the plan's camp + periods instead of using --camp").option("--title <s>", "with --create: title of the new camp (default: plan camp.title)").option("--shift-to <date>", "move all plan dates so the first plan period starts on this date").option("--prune-schedule", "delete schedule entries of planned activities that are not in the plan").option("--prune-activities", "delete activities of the camp that are not in the plan (asks; --yes)").option("--no-content", "ignore activity content").addHelpText(
+      "after",
+      `
+Plan format (YAML or JSON; full reference: docs/plan-format.md in the repo):
+  categories:     [{short, name, color?, numberingStyle?, contentTypes?: [Storyboard, ...]}]   created if missing
+  progressLabels: [title, ...]      materialLists: [name, ...]
+  activities:
+    - title, category (short or name; must exist in the camp or under categories:)
+      location?, progress?, responsibles?: [name | e-mail | K\xFCrzel | me]
+      schedule: [{start: "YYYY-MM-DD HH:MM", end: "HH:MM"} | {day: N, at: "HH:MM", duration: 90m, period?: N}]
+      content?: {Storycontext: text, SafetyConsiderations: text, Notes: text,
+                 Storyboard: [{time, text, responsible}], Material: [{article, quantity, unit, list}],
+                 <multi-select type>: [optionKey, ...]}
+  dayResponsibles: [{day: N | date: YYYY-MM-DD, who: [...]}]
+Matching: activities by title, schedule entries by start time. Moved an entry in the web app or with
+"schedule move"? Update the plan too, or the old time is added again (use --prune-schedule to sync exactly).`
+    ).action(
       action(async ([file], o, g) => {
         const plan = validatePlan(readStructured(file));
         const client = await getClient(g);
@@ -14517,7 +14557,7 @@ function registerContent(program2) {
         let value = readValue(o);
         if (o.jsonValue !== void 0) {
           const s = String(o.jsonValue);
-          value = s.startsWith("@") ? readStructured(s.slice(1)) : JSON.parse(s);
+          value = s.startsWith("@") ? readStructured(s.slice(1)) : parseJsonArg(s, "--json-value");
         }
         if (value === void 0) throw new EcampError("usage", "Pass --text, --file or --json-value");
         let node;
@@ -15073,7 +15113,7 @@ async function serveMcp() {
         reply({
           protocolVersion: params.protocolVersion ?? "2025-06-18",
           capabilities: { tools: {} },
-          serverInfo: { name: "ecamp", version: true ? "0.1.1" : "dev" },
+          serverInfo: { name: "ecamp", version: true ? "0.2.0" : "dev" },
           instructions: 'eCamp v3 camp planning. Start with ecamp_describe (whole camp in one call). Times are camp-local ("2026-07-12 14:00" or "2 14:00" = day 2). Use dryRun before bulk writes. Errors come back as JSON {error:{code,message,hint,candidates}}.'
         });
         break;
@@ -15101,7 +15141,7 @@ function registerMcp(program2) {
 }
 
 // src/main.ts
-var VERSION = true ? "0.1.1" : "0.0.0-dev";
+var VERSION = true ? "0.2.0" : "0.0.0-dev";
 function buildProgram() {
   const program2 = new Command();
   program2.name("ecamp").description(

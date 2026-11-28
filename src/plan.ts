@@ -111,7 +111,7 @@ export async function exportPlan(client: Client, camp: Camp, opts: { content: bo
   }
   const colName = (id: string) => {
     const c = cols.find((x) => x.id === id)
-    return c?.abbreviation || c?.name || c?.inviteEmail || id
+    return c?.name || c?.inviteEmail || c?.abbreviation || id
   }
   const listName = new Map(mlists.map((l) => [l.id, l.name]))
 
@@ -593,6 +593,12 @@ export async function importPlan(client: Client, camp: Camp, plan: Plan, opts: I
       bump(report.created, 'scheduleEntries')
       if (action === 'unchanged') action = 'updated'
     }
+    const stale = entries.length && !opts.pruneSchedule ? have.filter((s) => !used.has(s.id) && !s.id.startsWith('dryrun')) : []
+    if (stale.length) {
+      report.warnings.push(
+        `${pa.title}: ${stale.length} schedule entr${stale.length > 1 ? 'ies' : 'y'} in the camp not in the plan (${stale.map((s) => fmtTime(s.start) + ' ' + s.start.slice(0, 10)).join(', ')}); moved in the web app? Update the plan or use --prune-schedule`,
+      )
+    }
     if (opts.pruneSchedule && entries.length) {
       for (const s of have) {
         if (used.has(s.id)) continue
@@ -615,7 +621,10 @@ export async function importPlan(client: Client, camp: Camp, plan: Plan, opts: I
     if (pa.content && !opts.noContent) {
       let nodes: ContentNode[] = []
       if (act.id.startsWith('dryrun')) {
-        report.warnings.push(`${pa.title}: content of new activities is not previewed in --dry-run`)
+        for (const [key, value] of Object.entries(pa.content)) {
+          client.planned.push({ method: 'CONTENT', path: `/api/activities/${act.id}#${key}`, body: value })
+        }
+        bump(report.created, 'contentBlocks (preview)', Object.keys(pa.content).length)
       } else {
         const fresh = toActivity(await client.get(`activities/${act.id}`))
         if (fresh.rootContentNodeId) {

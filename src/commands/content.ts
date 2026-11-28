@@ -30,7 +30,7 @@ import {
   resolveMaterialList,
   resolvePeriod,
 } from '../resolve.js'
-import { action, campOption, examples, reportDryRun } from '../cmd.js'
+import { action, campOption, examples, parseJsonArg, reportDryRun } from '../cmd.js'
 import { contentNodeText } from '../describe.js'
 import { applyContent, findOrCreateContentNode, type ImportReport } from '../plan.js'
 import { readStructured } from './misc.js'
@@ -126,7 +126,7 @@ export function registerContent(program: Command) {
           let value: unknown = readValue(o)
           if (o.jsonValue !== undefined) {
             const s = String(o.jsonValue)
-            value = s.startsWith('@') ? readStructured(s.slice(1)) : JSON.parse(s)
+            value = s.startsWith('@') ? readStructured(s.slice(1)) : parseJsonArg(s, '--json-value')
           }
           if (value === undefined) throw new EcampError('usage', 'Pass --text, --file or --json-value')
           let node: ContentNode | undefined

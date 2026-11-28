@@ -59,6 +59,9 @@ ecamp camp team invite leiterin@example.com --role member   # sends the eCamp in
 
 ### Fill a day (or a whole programme) in one go: use a plan
 
+First check which categories the camp has: `ecamp category list --json` (templates differ: the
+J+S template has ES/JS/LP, others LS/LA/LP/ES). Use those shorts, or add new ones under `categories:`.
+
 For more than ~3 activities write a plan file and import it. It is idempotent, validated before the first
 write, and `--dry-run` shows everything first. Format: `docs/plan-format.md` in the repo; minimal:
 
@@ -90,15 +93,19 @@ ecamp import plan.yaml --json
 ```
 
 Unknown category? Add it under `categories:` in the plan (`short`, `name`, `contentTypes`). Re-running after
-an edit only applies the difference.
+an edit only applies the difference. The full format is in `ecamp import --help` (and docs/plan-format.md).
+
+Keep the plan file the source of truth: schedule entries are matched by start time, so if you (or someone
+in the web app) moved an entry, update the plan or re-import with `--prune-schedule`, else the old time is
+added again. `import` warns when a planned activity has entries that are not in the plan.
 
 ### Single changes
 
 ```bash
 ecamp activity create "Geländespiel" --category LA --at "3 14:00" --duration 2h -l Wald -r me --json
-ecamp schedule move 3.1 --at "3 15:00"       # keeps the duration
+ecamp schedule move 3.1 --at "3 15:00"       # keeps the duration; numbers like 3.1 can shift after moves, ids don't
 ecamp schedule add Morgensport --at "4 07:30" # schedule an activity again
-ecamp activity assign 3.1 AB "Bruce Wayne"
+ecamp activity assign 3.1 AB "Bruce Wayne"   # people: Kürzel, display name, invite e-mail or "me"
 ecamp day assign 3 AB                         # Tagesverantwortliche
 ecamp content set 3.1 Storycontext --text "..."
 ecamp content set 3.1 Storyboard --json-value '[{"time":"0'"'"'","text":"Start"}]'

@@ -170,6 +170,8 @@ Usage: ecamp camp show [options] [camp]
 Show camp details (Lagerdaten)
 
 Options:
+  -c, --camp <camp>             camp id, title or short title (default: ecamp
+                                camp use / ECAMP_CAMP)
   -h, --help                    display help for command
 ```
 
@@ -182,6 +184,8 @@ Compact overview of a whole camp (periods, people, categories, programme per
 day); fits an LLM context
 
 Options:
+  -c, --camp <camp>             camp id, title or short title (default: ecamp
+                                camp use / ECAMP_CAMP)
   --content                     include activity content (Programm,
                                 Sicherheitsüberlegungen, ...), as plain text
   --max-chars <n>               truncate each content text to n characters
@@ -234,7 +238,7 @@ Options:
 
 Examples:
   $ ecamp camp create "Sommerlager 2026" --short-title "SoLa 26" -p 2026-07-11..2026-07-18=Hauptlager
-  $ ecamp camp create "HeLa 27" -p 9.10.2027..16.10.2027 --template "J+S-Lager"   # from a Vorlage
+  $ ecamp camp create "HeLa 27" -p 9.10.2027..16.10.2027 --template "J+S Lager ab 2027"   # Vorlage, see camp list --prototypes
   $ ecamp camp create "Test" -p 2026-08-01..2026-08-02 --dry-run --json
 ```
 
@@ -265,6 +269,8 @@ Usage: ecamp camp update [options] [camp]
 Update camp details
 
 Options:
+  -c, --camp <camp>             camp id, title or short title (default: ecamp
+                                camp use / ECAMP_CAMP)
   --title <s>                   Titel
   --short-title <s>             Kurztitel, e.g. "SoLa 26"
   --motto <s>                   Motto / Lagerthema

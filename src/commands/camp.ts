@@ -118,10 +118,11 @@ export function registerCamp(program: Command) {
   camp
     .command('show [camp]')
     .description('Show camp details (Lagerdaten)')
+    .addOption(campOption())
     .action(
-      action(async ([ref], _o, g) => {
+      action(async ([ref], o, g) => {
         const client = await getClient(g)
-        const c = await resolveCamp(client, (ref as string) ?? (g as { camp?: string }).camp)
+        const c = await resolveCamp(client, (ref as string) ?? (o.camp as string | undefined))
         const periods = await listPeriods(client, c)
         printObject({ ...c, periods } as unknown as Record<string, unknown>)
       }),
@@ -131,12 +132,13 @@ export function registerCamp(program: Command) {
     camp
       .command('describe [camp]')
       .description('Compact overview of a whole camp (periods, people, categories, programme per day); fits an LLM context')
+      .addOption(campOption())
       .option('--content', 'include activity content (Programm, Sicherheitsüberlegungen, ...), as plain text')
       .option('--max-chars <n>', 'truncate each content text to n characters', '400')
       .action(
         action(async ([ref], o, g) => {
           const client = await getClient(g)
-          const c = await resolveCamp(client, (ref as string) ?? (g as { camp?: string }).camp)
+          const c = await resolveCamp(client, (ref as string) ?? (o.camp as string | undefined))
           const d = await describeCamp(client, c, { content: !!o.content, maxChars: Number(o.maxChars) })
           if (out.json) process.stdout.write(JSON.stringify(d.json, null, 2) + '\n')
           else process.stdout.write(d.text)
@@ -179,6 +181,7 @@ export function registerCamp(program: Command) {
         body.printYSLogoOnPicasso ??= false
         if (o.template) {
           const tpl = await resolveTemplate(client, o.template as string)
+          if (tpl.title !== o.template) info(`Using template "${campLabel(tpl)}" (${tpl.id})`)
           body.campPrototype = campIri(client, tpl)
         }
         const created = await client.post('camps', body)
@@ -189,7 +192,7 @@ export function registerCamp(program: Command) {
     ),
     [
       'ecamp camp create "Sommerlager 2026" --short-title "SoLa 26" -p 2026-07-11..2026-07-18=Hauptlager',
-      'ecamp camp create "HeLa 27" -p 9.10.2027..16.10.2027 --template "J+S-Lager"   # from a Vorlage',
+      'ecamp camp create "HeLa 27" -p 9.10.2027..16.10.2027 --template "J+S Lager ab 2027"   # Vorlage, see camp list --prototypes',
       'ecamp camp create "Test" -p 2026-08-01..2026-08-02 --dry-run --json',
     ],
   )
@@ -222,10 +225,10 @@ export function registerCamp(program: Command) {
   )
 
   examples(
-    addCampFieldOptions(camp.command('update [camp]').description('Update camp details').option('--title <s>', 'Titel')).action(
+    addCampFieldOptions(camp.command('update [camp]').description('Update camp details').addOption(campOption()).option('--title <s>', 'Titel')).action(
       action(async ([ref], o, g) => {
         const client = await getClient(g)
-        const c = await resolveCamp(client, (ref as string) ?? (g as { camp?: string }).camp)
+        const c = await resolveCamp(client, (ref as string) ?? (o.camp as string | undefined))
         const body = campFieldsFrom(o)
         if (!Object.keys(body).length) throw new EcampError('usage', 'Nothing to update (pass e.g. --motto "...")')
         const res = await client.patch(`camps/${c.id}`, body)

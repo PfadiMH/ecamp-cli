@@ -115,6 +115,19 @@ describe(`ecamp CLI against ${URL_}`, { timeout: 600_000 }, () => {
     const r2 = json(['import', f, '-c', campId])
     expect(r2.created).toEqual({})
     expect(r2.updated).toEqual({})
+    // moved outside the plan -> re-import warns about the entry that is not in the plan
+    const entry = json(['schedule', 'list', '-c', campId, '--day', '3']).find((e: { title: string }) => e.title === 'Morgensport')
+    json(['schedule', 'move', entry.id, '-c', campId, '--at', '3 08:00'])
+    const r3 = json(['import', f, '-c', campId])
+    expect(r3.created.scheduleEntries).toBe(1)
+    expect(r3.warnings.join(' ')).toMatch(/not in the plan/)
+    const r4 = json(['import', f, '-c', campId, '--prune-schedule'])
+    expect(r4.deleted.scheduleEntries).toBe(1)
+  })
+
+  it('rejects bad input with usage errors', () => {
+    expect(run(['content', 'set', 'Postenlauf', 'Storyboard', '-c', campId, '--json-value', '{bad']).code).toBe(2)
+    expect(run(['camp', 'create', 'x', '-p', '31.02.2037..05.03.2037', '--dry-run']).code).toBe(2)
   })
 
   it('describes the camp compactly', () => {

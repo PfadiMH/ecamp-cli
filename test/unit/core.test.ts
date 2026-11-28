@@ -189,3 +189,27 @@ describe('mcp', () => {
     ])
   })
 })
+
+describe('qa regressions', () => {
+  it('rejects impossible calendar dates', () => {
+    expect(() => parseDate('31.02.2037')).toThrow(/not a calendar date/)
+    expect(() => parseDate('2037-13-01')).toThrow(/not a calendar date/)
+    expect(parseDate('29.2.2028')).toBe('2028-02-29')
+  })
+  it('pluralizes kinds', async () => {
+    const { plural } = await import('../../src/resolve')
+    expect(plural('activity')).toBe('activities')
+    expect(plural('camp')).toBe('camps')
+    expect(plural('day')).toBe('days')
+  })
+  it('limits not-found candidates to the closest few', () => {
+    const items = Array.from({ length: 30 }, (_, i) => ({ id: String(i).padStart(12, '0'), t: i === 17 ? 'Postenlauf Wald' : `Block ${i}` }))
+    try {
+      pickOne('Postenlauf See', items, 'activity', [(x) => x.t], (x) => x.t, (x) => x.id)
+    } catch (e) {
+      const c = (e as EcampError).candidates!
+      expect(c).toHaveLength(8)
+      expect(c[0].label).toBe('Postenlauf Wald')
+    }
+  })
+})

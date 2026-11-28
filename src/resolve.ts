@@ -55,15 +55,24 @@ export function pickOne<T>(
     const hits = items.filter((t) => vals(t).some(test))
     if (hits.length === 1) return hits[0]
     if (hits.length > 1) {
-      throw new EcampError('ambiguous', `"${ref}" matches ${hits.length} ${kind}s`, {
+      throw new EcampError('ambiguous', `"${ref}" matches ${hits.length} ${plural(kind)}`, {
         candidates: hits.map((t) => ({ id: id(t), label: label(t) })),
         hint: 'Use the id instead',
       })
     }
   }
+  // suggest the closest few (shared words / prefix), else the first few
+  const words = r.toLowerCase().split(/\s+/).filter((w) => w.length > 1)
+  const score = (t: T) => vals(t).reduce((s, v) => s + words.filter((w) => v.toLowerCase().includes(w.slice(0, 3))).length, 0)
+  const ranked = [...items].sort((a, b) => score(b) - score(a))
   throw new EcampError('not_found', `No ${kind} matches "${ref}"`, {
-    candidates: items.slice(0, 20).map((t) => ({ id: id(t), label: label(t) })),
+    candidates: ranked.slice(0, 8).map((t) => ({ id: id(t), label: label(t) })),
+    ...(items.length > 8 && { hint: `${items.length} ${plural(kind)} in total; list them with --json` }),
   })
+}
+
+export function plural(kind: string) {
+  return kind.endsWith('y') && !/[aeiou]y$/.test(kind) ? kind.slice(0, -1) + 'ies' : kind + 's'
 }
 
 export async function currentUserIri(client: Client): Promise<string> {

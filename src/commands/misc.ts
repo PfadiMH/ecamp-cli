@@ -38,6 +38,23 @@ export function registerMisc(program: Command) {
       .option('--prune-schedule', 'delete schedule entries of planned activities that are not in the plan')
       .option('--prune-activities', 'delete activities of the camp that are not in the plan (asks; --yes)')
       .option('--no-content', 'ignore activity content')
+      .addHelpText(
+        'after',
+        `
+Plan format (YAML or JSON; full reference: docs/plan-format.md in the repo):
+  categories:     [{short, name, color?, numberingStyle?, contentTypes?: [Storyboard, ...]}]   created if missing
+  progressLabels: [title, ...]      materialLists: [name, ...]
+  activities:
+    - title, category (short or name; must exist in the camp or under categories:)
+      location?, progress?, responsibles?: [name | e-mail | Kürzel | me]
+      schedule: [{start: "YYYY-MM-DD HH:MM", end: "HH:MM"} | {day: N, at: "HH:MM", duration: 90m, period?: N}]
+      content?: {Storycontext: text, SafetyConsiderations: text, Notes: text,
+                 Storyboard: [{time, text, responsible}], Material: [{article, quantity, unit, list}],
+                 <multi-select type>: [optionKey, ...]}
+  dayResponsibles: [{day: N | date: YYYY-MM-DD, who: [...]}]
+Matching: activities by title, schedule entries by start time. Moved an entry in the web app or with
+"schedule move"? Update the plan too, or the old time is added again (use --prune-schedule to sync exactly).`,
+      )
       .action(
         action(async ([file], o, g) => {
           const plan: Plan = validatePlan(readStructured(file as string))

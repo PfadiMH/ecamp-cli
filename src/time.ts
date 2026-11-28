@@ -9,10 +9,17 @@ export function parseDate(input: string): string {
   const s = input.trim().toLowerCase()
   if (s === 'today' || s === 'heute') return new Date().toISOString().slice(0, 10)
   let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/)
-  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`
+  let ymd: [string, string, string] | undefined
+  if (m) ymd = [m[1], m[2], m[3]]
   m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/)
-  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`
-  throw new EcampError('usage', `Invalid date "${input}" (use YYYY-MM-DD or DD.MM.YYYY)`)
+  if (m) ymd = [m[3], m[2], m[1]]
+  if (!ymd) throw new EcampError('usage', `Invalid date "${input}" (use YYYY-MM-DD or DD.MM.YYYY)`)
+  const iso = `${ymd[0]}-${ymd[1].padStart(2, '0')}-${ymd[2].padStart(2, '0')}`
+  const d = new Date(`${iso}T00:00:00Z`)
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== iso) {
+    throw new EcampError('usage', `"${input}" is not a calendar date`)
+  }
+  return iso
 }
 
 /** "HH:MM" or "H" -> "HH:MM" */
