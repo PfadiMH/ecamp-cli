@@ -26,8 +26,11 @@ b884bc8b5deb  2.A  So 2037-07-12  14:00-17:00  JS   Postenlauf   Wald
 Needs Node.js 20 or newer.
 
 ```bash
-npm install -g github:PfadiMH/ecamp-cli        # installs the `ecamp` command
+npm install -g https://github.com/PfadiMH/ecamp-cli/tarball/main    # installs the `ecamp` command
 ```
+
+(`/tarball/v0.1.0` pins a release. Avoid `npm install -g github:PfadiMH/ecamp-cli`: npm 11 links global git
+installs to a temporary clone that it deletes.)
 
 Or the single-file build from the latest release (no npm needed):
 
@@ -36,7 +39,7 @@ curl -fsSL https://github.com/PfadiMH/ecamp-cli/releases/latest/download/ecamp.m
 chmod +x ~/.local/bin/ecamp
 ```
 
-Run without installing: `npx -y github:PfadiMH/ecamp-cli --help`.
+Run without installing: `npx -y https://github.com/PfadiMH/ecamp-cli/tarball/main --help`.
 
 ## Quickstart
 

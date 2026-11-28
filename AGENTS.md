@@ -45,5 +45,5 @@ npm run docs                # regenerate docs/commands.md after changing command
   Never run write tests against production instances (camp.pfadimh.ch, ecamp3.ch).
 - Never commit tokens, cookies, `credentials.json` or `.env` files.
 - After changing commands: `npm run docs`, and update README / SKILL.md if user-visible.
-- `dist/ecamp.mjs` is committed (so `npm install -g github:PfadiMH/ecamp-cli` needs no build step and has
+- `dist/ecamp.mjs` is committed (so `npm install -g https://github.com/PfadiMH/ecamp-cli/tarball/main` needs no build step and has
   no dependencies). Run `npm run build` and commit it with every source change; CI fails if it is stale.

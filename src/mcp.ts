@@ -221,6 +221,6 @@ export function registerMcp(program: Command) {
   program
     .command('mcp')
     .description('Run as an MCP server on stdio (for Claude Code, Claude Desktop, other agents)')
-    .addHelpText('after', '\nExample (Claude Code):\n  $ claude mcp add ecamp -- ecamp mcp\n  $ claude mcp add ecamp -e ECAMP_URL=https://camp.pfadimh.ch -- npx -y github:PfadiMH/ecamp-cli mcp')
+    .addHelpText('after', '\nExample (Claude Code):\n  $ claude mcp add ecamp -- ecamp mcp\n  $ claude mcp add ecamp -e ECAMP_URL=https://camp.pfadimh.ch -- npx -y https://github.com/PfadiMH/ecamp-cli/tarball/main mcp')
     .action(action(async () => serveMcp()))
 }

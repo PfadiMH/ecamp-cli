@@ -15093,7 +15093,7 @@ async function serveMcp() {
   await Promise.all(pending);
 }
 function registerMcp(program2) {
-  program2.command("mcp").description("Run as an MCP server on stdio (for Claude Code, Claude Desktop, other agents)").addHelpText("after", "\nExample (Claude Code):\n  $ claude mcp add ecamp -- ecamp mcp\n  $ claude mcp add ecamp -e ECAMP_URL=https://camp.pfadimh.ch -- npx -y github:PfadiMH/ecamp-cli mcp").action(action(async () => serveMcp()));
+  program2.command("mcp").description("Run as an MCP server on stdio (for Claude Code, Claude Desktop, other agents)").addHelpText("after", "\nExample (Claude Code):\n  $ claude mcp add ecamp -- ecamp mcp\n  $ claude mcp add ecamp -e ECAMP_URL=https://camp.pfadimh.ch -- npx -y https://github.com/PfadiMH/ecamp-cli/tarball/main mcp").action(action(async () => serveMcp()));
 }
 
 // src/main.ts
