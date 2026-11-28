@@ -1,6 +1,6 @@
 {
   "name": "ecamp-cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Command-line client for eCamp v3 (camp planning for scouts), built for humans and AI agents",
   "type": "module",
   "bin": {

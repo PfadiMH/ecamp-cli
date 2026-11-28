@@ -3553,7 +3553,7 @@ var USER_AGENT, httpFetch;
 var init_http = __esm({
   "src/http.ts"() {
     "use strict";
-    USER_AGENT = `ecamp-cli/${true ? "0.1.0" : "dev"} (+https://github.com/PfadiMH/ecamp-cli)`;
+    USER_AGENT = `ecamp-cli/${true ? "0.1.1" : "dev"} (+https://github.com/PfadiMH/ecamp-cli)`;
     httpFetch = (input, init = {}) => {
       const headers = new Headers(init.headers);
       if (!headers.has("User-Agent")) headers.set("User-Agent", USER_AGENT);
@@ -15069,7 +15069,7 @@ async function serveMcp() {
         reply({
           protocolVersion: params.protocolVersion ?? "2025-06-18",
           capabilities: { tools: {} },
-          serverInfo: { name: "ecamp", version: true ? "0.1.0" : "dev" },
+          serverInfo: { name: "ecamp", version: true ? "0.1.1" : "dev" },
           instructions: 'eCamp v3 camp planning. Start with ecamp_describe (whole camp in one call). Times are camp-local ("2026-07-12 14:00" or "2 14:00" = day 2). Use dryRun before bulk writes. Errors come back as JSON {error:{code,message,hint,candidates}}.'
         });
         break;
@@ -15097,7 +15097,7 @@ function registerMcp(program2) {
 }
 
 // src/main.ts
-var VERSION = true ? "0.1.0" : "0.0.0-dev";
+var VERSION = true ? "0.1.1" : "0.0.0-dev";
 function buildProgram() {
   const program2 = new Command();
   program2.name("ecamp").description(

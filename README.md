@@ -29,7 +29,7 @@ Needs Node.js 20 or newer.
 npm install -g https://github.com/PfadiMH/ecamp-cli/tarball/main    # installs the `ecamp` command
 ```
 
-(`/tarball/v0.1.0` pins a release. Avoid `npm install -g github:PfadiMH/ecamp-cli`: npm 11 links global git
+(`/tarball/v0.1.1` pins a release. Avoid `npm install -g github:PfadiMH/ecamp-cli`: npm 11 links global git
 installs to a temporary clone that it deletes.)
 
 Or the single-file build from the latest release (no npm needed):
